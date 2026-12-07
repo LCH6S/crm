@@ -26694,34 +26694,33 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
     <button class="default-btn" id="mgToggleCancel" autofocus>取消</button>
     <button class="primary-btn" id="mgToggleConfirm">确定</button></div>`;
   document.body.append(toggleDialog);
-  let pendingToggle;
+  function confirmScopeChange(title, message, action, enabled) {
+    const brandId=state.currentBrandCode;
+    const initial=JSON.stringify(enableScope(config(read()),getInvoiceStores()));
+    el('mgToggleTitle').textContent=title;
+    el('mgToggleEffect').textContent=message;
+    el('mgToggleConfirm').textContent=action;
+    el('mgToggleConfirm').onclick=()=>{
+      toggleDialog.close();
+      const db=read(),brand=config(db);
+      if(brandId!==state.currentBrandCode || initial!==JSON.stringify(enableScope(brand,getInvoiceStores()))) {
+        sync();showToast('配置已更新，请重新操作');return;
+      }
+      brand.enableScope={enabled,mode:'except',storeIds:[]};
+      write(db);sync();
+    };
+    toggleDialog.showModal();
+  }
+  el('mgToggleCancel').onclick=()=>toggleDialog.close();
   el('manualBrandToggle').onchange=e=>{
     const enabled=e.target.checked;
     e.target.checked=!enabled;
-    pendingToggle={brandId:state.currentBrandCode,enabled};
     const action=enabled?'开启':'关闭';
-    el('mgToggleTitle').textContent='确认'+action+'门店手动开票？';
-    el('mgToggleEffect').textContent=enabled?'开启后，默认所有具备开票资格的门店可手动开票。':'关闭后，该品牌门店将无法手动开票。';
-    el('mgToggleConfirm').textContent='确认'+action;
-    toggleDialog.showModal();
-  };
-  el('mgToggleCancel').onclick=()=>toggleDialog.close();
-  el('mgToggleConfirm').onclick=()=>{
-    const {brandId,enabled}=pendingToggle;
-    if(brandId===state.currentBrandCode) {
-      const db=read(),brand=config(db);
-      if(enableScope(brand,getInvoiceStores()).enabled!==enabled) {
-        brand.enableScope={enabled,mode:'except',storeIds:[]};
-        write(db);
-      }
-    }
-    toggleDialog.close();sync();
+    confirmScopeChange('确认'+action+'门店手动开票？',
+      enabled?'开启后，默认所有具备开票资格的门店可手动开票。':'关闭后，该品牌门店将无法手动开票。','确认'+action,enabled);
   };
   el('manualClearScope').onclick=()=>{
-    const db=read(), brand=config(db), scope=enableScope(brand,getInvoiceStores());
-    if (!scope.enabled) return sync();
-    brand.enableScope={enabled:true,mode:'except',storeIds:[]};
-    write(db);sync();
+    confirmScopeChange('确认取消适用范围限制？','取消限制后，本品牌所有具备开票资格的门店均可手动开票。','确认取消限制',true);
   };
   function openCatalog() {
     const brand = brands.find(b => b.code === state.currentBrandCode);
@@ -26836,7 +26835,7 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
   picker.className = 'manual-dialog mg-picker-dialog';
   picker.setAttribute('aria-labelledby','mgPickTitle');
   picker.innerHTML = `<div class="modal-head"><h2 id="mgPickTitle">选择门店</h2><button class="icon-btn" id="mgPickClose" aria-label="关闭">×</button></div>
-    <div class="manual-dialog-body"><fieldset class="manual-scope" id="mgEnableScope" hidden><legend>限制适用范围</legend>
+    <div class="manual-dialog-body"><fieldset class="manual-scope" id="mgEnableScope" aria-label="限制方式" hidden>
       <label><input type="radio" name="mgEnableMode" value="except">指定不可用门店</label>
       <label><input type="radio" name="mgEnableMode" value="specified">指定可用门店</label>
       <p class="mg-enable-hint" id="mgAllHint" hidden>未排除的门店及后续新增门店自动纳入。</p></fieldset>
