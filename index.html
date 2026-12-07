@@ -11191,6 +11191,8 @@ label,
 #manualStoreRange[hidden] { display:none; }
 #mgFavorite { width:auto; justify-self:start; }
 
+#manualSettingsBody[hidden], #manualImportView [hidden], #manualStoreRange [hidden] { display:none !important; }
+
 :scope, :scope { min-width:0 !important; margin:0; background:#f5f6f8; }
 :scope > .topbar, .shell > .sidebar { display:none !important; }
 .shell { display:block !important; margin:0 !important; min-height:100vh; }
@@ -17428,6 +17430,22 @@ table[aria-label="已配置支付方式"] th:first-child,table[aria-label="已�
           </div>
         </section>
 
+        <section class="page-view" id="manualImportView" aria-label="批量导入开票商品">
+          <div class="page-back-row"><button id="mgImportBack" class="default-btn">返回</button></div>
+          <div class="settings-head"><div><div class="breadcrumb">品牌管理 / 门店开票商品设置 / 批量导入</div><h1>批量导入开票商品</h1><div class="head-tags"><span id="mgImportBrand"></span></div></div></div>
+          <div class="batch-stepper" id="mgSteps"><div class="batch-step"><span>1</span><strong>上传文件</strong></div><i></i><div class="batch-step"><span>2</span><strong>检查文件</strong></div><i></i><div class="batch-step"><span>3</span><strong>执行导入</strong></div></div>
+          <section class="panel batch-workspace">
+            <div id="mgUpload"><div class="batch-upload-section"><h2>1. 下载模板</h2><p>请填写商品名称、商品大类、单位，规格型号选填。导入成功的商品默认适用所有门店。</p><button id="mgTemplate" class="default-btn">下载模板</button></div>
+              <div class="batch-upload-section divider-top"><h2>2. 上传文件</h2><p>支持 XLSX 格式，最大 5 MB。</p>
+                <button type="button" class="batch-upload-box" id="mgSelectFile"><span class="upload-icon">⇧</span><strong>点击选择文件</strong><small>也可拖拽文件到此区域上传</small></button><input id="mgImportFile" type="file" accept=".xlsx" hidden>
+                <div class="batch-file-card" id="mgFileCard" hidden><strong id="mgFilename"></strong><button class="link-btn danger" id="mgRemoveFile">移除</button></div>
+                <p id="mgFileError" role="alert"></p><button class="primary-btn batch-primary-action" id="mgCheckFile" disabled>开始检查</button>
+              </div></div>
+            <div id="mgProcessed" hidden><div class="batch-result-head"><div class="batch-stats" id="mgImportStats"></div><div class="table-toolbar-actions"><button id="mgReupload" class="default-btn">重新上传</button><button id="mgExecute" class="primary-btn">执行导入</button><button id="mgDone" class="default-btn">返回商品设置</button><button id="mgAgain" class="primary-btn">继续导入</button></div></div>
+              <div class="table-scroll"><table class="data-table"><thead><tr><th>行号</th><th>商品名称</th><th>商品大类</th><th>单位</th><th>规格型号</th><th id="mgOutcome"></th><th>原因</th></tr></thead><tbody id="mgImportRows"></tbody></table></div>
+            </div>
+          </section></section>
+
         <section class="page-view" id="manualCatalogView" aria-labelledby="manualCatalogTitle">
           <div class="page-back-row"><button type="button" class="default-btn" id="manualCatalogBack">返回</button></div>
           <div class="settings-head"><div><div class="breadcrumb" id="manualCatalogBreadcrumb"></div>
@@ -17444,7 +17462,7 @@ table[aria-label="已配置支付方式"] th:first-child,table[aria-label="已�
                     <div class="table-toolbar-actions"><button type="button" id="manualBatchScope" class="default-btn small" disabled>批量设置适用门店</button>
                     <button type="button" class="default-btn small" id="manualImportGoods">批量导入</button><button type="button" class="primary-btn small" id="manualAddProduct">添加商品</button></div></div>
                   <div class="table-scroll"><table class="data-table manual-products"><thead><tr>
-                    <th><input id="manualSelectAll" type="checkbox" aria-label="选择当前结果中的全部商品"></th><th>商品名称</th><th>商品大类</th><th>单位</th><th>规格型号</th><th>常用</th><th>适用门店</th><th>操作</th>
+                    <th><input id="manualSelectAll" type="checkbox" aria-label="选择当前结果中的全部商品"></th><th>商品名称</th><th>商品大类</th><th>单位</th><th>规格型号</th><th>常用商品</th><th>适用门店</th><th>操作</th>
                   </tr></thead><tbody id="manualProductRows"></tbody></table></div>
           </div>
         </section>
@@ -17725,9 +17743,9 @@ table[aria-label="已配置支付方式"] th:first-child,table[aria-label="已�
                   <div class="entry-setting-stack">
                     <section class="setting-block" id="manualInvoiceSetting" aria-labelledby="manualTitle">
                       <div class="setting-head"><h2 id="manualTitle">门店手动开票</h2><label class="switch-control"><input id="manualBrandToggle" type="checkbox" aria-label="启用品牌手动开票"><i></i></label></div>
-                      <div id="manualStoreRange" class="manual-config-row" hidden><span>启用门店</span><span id="manualAllStoresSummary" hidden>所有门店</span><button type="button" class="link-btn manual-enabled-count" id="manualEnabledSummary" aria-haspopup="dialog"></button><button class="link-btn" id="manualManageStores" type="button">选择门店</button></div>
+                      <div id="manualSettingsBody" hidden><div id="manualStoreRange" class="manual-config-row" ><span>适用门店范围</span><span id="manualAllStoresSummary" hidden>所有门店可用</span><button type="button" class="link-btn manual-enabled-count" id="manualEnabledSummary" aria-haspopup="dialog"></button><div class="table-toolbar-actions"><button class="link-btn" id="manualManageStores" type="button">限制适用范围</button><button class="link-btn" id="manualClearScope" type="button" hidden>取消限制</button></div></div>
                       <div class="manual-config-row"><span>开票商品</span><span id="manualGoodsSummary"></span><button class="link-btn" id="manualManageGoods" type="button">管理商品</button></div>
-                      <div id="manualLogoMount"></div>
+                      <div id="manualLogoMount"></div></div>
                     </section>
 
                     <section class="setting-block" id="qrExpireSetting">
@@ -26657,18 +26675,52 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
     const b=config(read());
     const scope=enableScope(b,getInvoiceStores());
     el('manualBrandToggle').checked=scope.enabled;
-    el('manualStoreRange').hidden=!scope.enabled;
+    el('manualSettingsBody').hidden=!scope.enabled;
     const all=scope.mode==='except' && !scope.storeIds.length;
     el('manualAllStoresSummary').hidden=!all;
     el('manualEnabledSummary').hidden=all;
-    el('manualEnabledSummary').textContent=(scope.mode==='except'?'已排除 ':'已指定 ')+scope.storeIds.length+' 家门店';
+    el('manualClearScope').hidden=all;
+    el('manualManageStores').textContent=all?'限制适用范围':'修改限制';
+    el('manualEnabledSummary').textContent=(scope.mode==='except'?'指定不可用门店 ':'指定可用门店 ')+scope.storeIds.length+' 家门店';
     el('manualGoodsSummary').textContent='已配置 '+b.catalog.length+' 项商品';
     renderProducts(b);
     mountLogoSetting();
   }
+  const toggleDialog=document.createElement('dialog');
+  toggleDialog.className='manual-dialog';
+  toggleDialog.setAttribute('aria-labelledby','mgToggleTitle');
+  toggleDialog.innerHTML=`<div class="modal-head"><h2 id="mgToggleTitle"></h2></div>
+    <p class="manual-dialog-body" id="mgToggleEffect"></p><div class="modal-foot">
+    <button class="default-btn" id="mgToggleCancel" autofocus>取消</button>
+    <button class="primary-btn" id="mgToggleConfirm">确定</button></div>`;
+  document.body.append(toggleDialog);
+  let pendingToggle;
   el('manualBrandToggle').onchange=e=>{
-    const db=read(), brand=config(db);
-    brand.enableScope={...enableScope(brand,getInvoiceStores()),enabled:e.target.checked};
+    const enabled=e.target.checked;
+    e.target.checked=!enabled;
+    pendingToggle={brandId:state.currentBrandCode,enabled};
+    const action=enabled?'开启':'关闭';
+    el('mgToggleTitle').textContent='确认'+action+'门店手动开票？';
+    el('mgToggleEffect').textContent=enabled?'开启后，默认所有具备开票资格的门店可手动开票。':'关闭后，该品牌门店将无法手动开票。';
+    el('mgToggleConfirm').textContent='确认'+action;
+    toggleDialog.showModal();
+  };
+  el('mgToggleCancel').onclick=()=>toggleDialog.close();
+  el('mgToggleConfirm').onclick=()=>{
+    const {brandId,enabled}=pendingToggle;
+    if(brandId===state.currentBrandCode) {
+      const db=read(),brand=config(db);
+      if(enableScope(brand,getInvoiceStores()).enabled!==enabled) {
+        brand.enableScope={enabled,mode:'except',storeIds:[]};
+        write(db);
+      }
+    }
+    toggleDialog.close();sync();
+  };
+  el('manualClearScope').onclick=()=>{
+    const db=read(), brand=config(db), scope=enableScope(brand,getInvoiceStores());
+    if (!scope.enabled) return sync();
+    brand.enableScope={enabled:true,mode:'except',storeIds:[]};
     write(db);sync();
   };
   function openCatalog() {
@@ -26720,7 +26772,7 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
       <td><input type="checkbox" data-select-product="${esc(p.id)}" aria-label="选择${esc(p.name)}" ${selected.has(p.id) ? 'checked' : ''}></td>
       <td><strong>${esc(p.name)}</strong></td>
       <td>${esc(p.category)}</td><td>${esc(p.unit)}</td><td>${esc(p.spec || '—')}</td>
-      <td>${p.favorite?'常用':'—'}</td><td>${p.mode === 'all' ? scopeText(p) : `<button type="button" class="link-btn" aria-haspopup="dialog" data-view-stores="${esc(p.id)}">${scopeText(p)}</button>`}</td>
+      <td><label class="switch-control"><input type="checkbox" role="switch" aria-label="${esc(p.name)}常用商品" data-favorite-product="${esc(p.id)}" ${p.favorite?'checked':''}><i></i></label></td><td>${p.mode === 'all' ? scopeText(p) : `<button type="button" class="link-btn" aria-haspopup="dialog" data-view-stores="${esc(p.id)}">${scopeText(p)}</button>`}</td>
       <td><button type="button" class="link-btn" data-edit-product="${esc(p.id)}">编辑</button>
       <button type="button" class="link-btn danger" data-delete-product="${esc(p.id)}">删除</button></td></tr>`,
         )
@@ -26748,6 +26800,12 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
     refreshTable();
   };
   el('manualProductRows').onchange = (e) => {
+    const favoriteId=e.target.dataset.favoriteProduct;
+    if (favoriteId) {
+      const db=read(), product=config(db).catalog.find(p=>p.id===favoriteId);
+      if(product){product.favorite=e.target.checked;write(db);}
+      refreshTable();return;
+    }
     const id = e.target.dataset.selectProduct;
     if (!id) return;
     if (e.target.checked) selected.add(id);
@@ -26778,9 +26836,9 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
   picker.className = 'manual-dialog mg-picker-dialog';
   picker.setAttribute('aria-labelledby','mgPickTitle');
   picker.innerHTML = `<div class="modal-head"><h2 id="mgPickTitle">选择门店</h2><button class="icon-btn" id="mgPickClose" aria-label="关闭">×</button></div>
-    <div class="manual-dialog-body"><fieldset class="manual-scope" id="mgEnableScope" hidden><legend>启用模式</legend>
-      <label><input type="radio" name="mgEnableMode" value="except">排除指定门店</label>
-      <label><input type="radio" name="mgEnableMode" value="specified">指定门店启用</label>
+    <div class="manual-dialog-body"><fieldset class="manual-scope" id="mgEnableScope" hidden><legend>限制适用范围</legend>
+      <label><input type="radio" name="mgEnableMode" value="except">指定不可用门店</label>
+      <label><input type="radio" name="mgEnableMode" value="specified">指定可用门店</label>
       <p class="mg-enable-hint" id="mgAllHint" hidden>未排除的门店及后续新增门店自动纳入。</p></fieldset>
       <form id="mgPickSearch" class="mg-pick-search">
       <input name="name" type="search" aria-label="门店名称" placeholder="门店名称"><input name="code" type="search" aria-label="门店编号" placeholder="门店编号"><input name="id" type="search" aria-label="门店ID" placeholder="门店ID">
@@ -26850,7 +26908,7 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
     el('mgRegionHeading').hidden = compact;
     search.reset();
     const listName = mode === 'only' ? '可用门店' : '不可用门店';
-    el('mgPickTitle').textContent = enabledView ? (scope.mode === 'except' ? '已排除门店' : '已指定门店') : mode==='enable' ? '选择启用门店' : readOnly ? product.name+' · '+listName : '选择'+listName;
+    el('mgPickTitle').textContent = enabledView ? (scope.mode === 'except' ? '已排除门店' : '已指定门店') : mode==='enable' ? '限制适用范围' : readOnly ? product.name+' · '+listName : '选择'+listName;
     el('mgPickCancel').hidden = readOnly;
     el('mgPickCheckHeading').hidden = readOnly;
     el('mgPickConfirm').hidden = readOnly;
@@ -26874,6 +26932,7 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
       if(picking.initialScope!==JSON.stringify(previous)){
         closePicker();sync();showToast('配置已更新，请重新选择');return;
       }
+      if (!picking.ids.size) {showToast('请至少选择一家门店');return;}
       if(picking.enableMode==='specified' && stores.some(s=>picking.ids.has(s.id) && !eligible(s) &&
           !(previous.mode==='specified' && previous.storeIds.includes(s.id)))){
         closePicker();sync();showToast('门店开票状态已变化，请重新选择');return;
@@ -27030,55 +27089,95 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
     if (brand.catalog.some(p=>p.id!==editingId && p.name.trim()===name)) throw Error('商品名称已存在：'+name);
     return rule;
   }
-  const importDialog=document.createElement('dialog');
-  importDialog.className='manual-dialog mg-picker-dialog';
-  importDialog.innerHTML=`<div class="modal-head"><h2>批量导入开票商品</h2><button class="icon-btn" aria-label="关闭">×</button></div>
-    <div class="manual-dialog-body"><p>下载模板填写后上传 XLSX 文件。导入的商品默认适用所有门店。</p>
-    <button id="mgTemplate" class="default-btn small">下载模板</button>
-    <input id="mgImportFile" type="file" accept=".xlsx" aria-label="选择商品文件">
-    <div id="mgImportResult" role="status"></div></div>
-    <div class="modal-foot"><button id="mgRunImport" class="primary-btn">导入</button></div>`;
-  document.body.append(importDialog);
   const headings=['商品名称','商品大类','单位','规格型号'];
-  let importBrand;
-  el('manualImportGoods').onclick=()=>{
-    importBrand=state.currentBrandCode;
-    el('mgImportFile').value='';el('mgImportResult').textContent='';
-    el('mgRunImport').disabled=true;importDialog.showModal();
-  };
-  importDialog.querySelector('.icon-btn').onclick=()=>importDialog.close();
+  let batch;
+  function renderStage(step) {
+    batch.step=step;
+    el('mgSteps').querySelectorAll('.batch-step').forEach((item,i)=>{
+      item.classList.toggle('active',i+1===step);
+      item.classList.toggle('completed',i+1<step);
+    });
+    el('mgUpload').hidden=step!==1;
+    el('mgProcessed').hidden=step===1;
+    for(const id of ['mgReupload','mgExecute']) el(id).hidden=step!==2;
+    for(const id of ['mgDone','mgAgain']) el(id).hidden=step!==3;
+    if(step===1)return;
+    const rows=batch.rows, count=status=>rows.filter(r=>r.status===status).length;
+    el('mgOutcome').textContent=step===2?'检查结果':'执行结果';
+    el('mgImportStats').textContent=step===2
+      ? '总行数 '+rows.length+'　通过 '+count('通过')+'　不通过 '+count('不通过')
+      : '执行成功 '+count('成功')+'　执行失败 '+count('失败')+'　跳过 '+count('跳过');
+    el('mgExecute').disabled=!count('通过');
+    el('mgImportRows').innerHTML=rows.map(r=>'<tr>'+[r.line,r.name,r.category,r.unit,r.spec,r.status,r.reason].map(v=>'<td>'+esc(String(v||'—'))+'</td>').join('')+'</tr>').join('');
+  }
+  function selectFile(file) {
+    batch.file=file;batch.rows=[];
+    el('mgFileCard').hidden=!file;
+    el('mgFilename').textContent=file?.name || '';
+    const invalid=file && (!/\.xlsx$/i.test(file.name) || file.size>5*1024*1024);
+    el('mgFileError').textContent=invalid?'请选择 5 MB 以内的 XLSX 文件。':'';
+    el('mgCheckFile').disabled=!file || invalid;
+    if(!file)el('mgImportFile').value='';
+  }
+  function openImport(){
+    batch={brandId:state.currentBrandCode};
+    el('mgImportBrand').textContent='品牌编号：'+batch.brandId;
+    selectFile(null);renderStage(1);setView('manualImportView');
+  }
+  el('manualImportGoods').onclick=el('mgAgain').onclick=el('mgReupload').onclick=openImport;
+  el('mgImportBack').onclick=el('mgDone').onclick=()=>{batch=null;openCatalog();};
   el('mgTemplate').onclick=()=>{
     const book=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([headings]),'商品');
     XLSX.writeFile(book,'开票商品模板.xlsx');
   };
-  el('mgImportFile').onchange=()=>{el('mgRunImport').disabled=!el('mgImportFile').files.length;};
-  el('mgRunImport').onclick=async()=>{
-    const file=el('mgImportFile').files[0], result=el('mgImportResult');
-    if(!file)return;
-    el('mgRunImport').disabled=true;
+  el('mgSelectFile').onclick=()=>el('mgImportFile').click();
+  el('mgSelectFile').ondragover=e=>e.preventDefault();
+  el('mgSelectFile').ondrop=e=>{e.preventDefault();selectFile(e.dataTransfer.files[0]);};
+  el('mgRemoveFile').onclick=()=>selectFile(null);
+  el('mgImportFile').onchange=e=>selectFile(e.target.files[0]);
+  el('mgCheckFile').onclick=async()=>{
+    const current=batch, file=current.file;
+    el('mgCheckFile').disabled=true;
     try{
-      const workbook=XLSX.read(await file.arrayBuffer(),{type:'array'});
-      if(!importDialog.open || state.currentBrandCode!==importBrand || el('mgImportFile').files[0]!==file)return;
-      const rows=XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]],{header:1,raw:false,defval:'',blankrows:true});
-      const [header=[],...data]=rows;
-      if(!headings.every((label,i)=>header[i]===label)) throw Error('表头不匹配，请使用商品模板。');
-      const db=read(), brand=config(db), errors=[];
-      let success=0;
-      data.forEach((row,i)=>{
-        if(row.every(v=>!String(v).trim()))return;
-        const [name,category,unit,spec]=headings.map((_,col)=>String(row[col]??'').trim());
+      const bytes=await file.arrayBuffer();
+      if(batch!==current || batch.file!==file || state.currentBrandCode!==batch.brandId || !el('manualImportView').classList.contains('active'))return;
+      const workbook=XLSX.read(bytes,{type:'array'});
+      const [header=[],...data]=XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]],{header:1,raw:false,defval:'',blankrows:true});
+      if(!headings.every((label,i)=>header[i]===label))throw Error('表头不匹配，请使用商品模板。');
+      const brand=config(read()), rows=[], admittedNames=new Set();
+      for(const [i,values] of data.entries()){
+        if(values.every(v=>!String(v).trim()))continue;
+        const [name,category,unit,spec]=headings.map((_,col)=>String(values[col]??'').trim());
+        const row={line:i+2,name,category,unit,spec,status:'通过',reason:''};
         try{
-          const rule=validateProduct({name,category,unit,spec},brand);
-          brand.catalog.push({id:crypto.randomUUID(),name,category,unit,spec,taxCode:rule.taxCode,
-            rate:parseFloat(rule.rate)/100,favorite:false,mode:'all',storeIds:[]});
-          success++;
-        }catch(e){ errors.push('第 '+(i+2)+' 行：'+e.message); }
-      });
-      if(success)write(db);
-      result.innerHTML='<p>成功 '+success+' 行，失败 '+errors.length+' 行</p>'+errors.map(msg=>'<p>'+esc(msg)+'</p>').join('');
-      sync();
-    }catch(e){result.textContent='导入失败：'+e.message;}
+          validateProduct(row,brand);
+          if(admittedNames.has(name))throw Error('文件中商品名称重复：'+name);
+          admittedNames.add(name);
+        }
+        catch(e){row.status='不通过';row.reason=e.message;}
+        rows.push(row);
+      }
+      if(!rows.length)throw Error('文件中没有商品数据。');
+      batch.rows=rows;renderStage(2);
+    }catch(e){el('mgFileError').textContent=e.message;el('mgCheckFile').disabled=false;}
+  };
+  el('mgExecute').onclick=()=>{
+    if(batch?.step!==2 || state.currentBrandCode!==batch.brandId)return;
+    const db=read(), brand=config(db);
+    const results=batch.rows.map(row=>{
+      if(row.status!=='通过')return {...row,status:'跳过'};
+      try{
+        const rule=validateProduct(row,brand);
+        const {name,category,unit,spec}=row;
+        brand.catalog.push({id:crypto.randomUUID(),name,category,unit,spec,taxCode:rule.taxCode,
+          rate:parseFloat(rule.rate)/100,favorite:false,mode:'all',storeIds:[]});
+        return {...row,status:'成功'};
+      }catch(e){return {...row,status:'失败',reason:e.message};}
+    });
+    try{if(results.some(r=>r.status==='成功'))write(db);}
+    catch(e){showToast('保存失败，请重试');return;}
+    batch.rows=results;renderStage(3);sync();
   };
   el('manualSave').onclick = save;
   el('manualAddProduct').onclick = () => open('product');
