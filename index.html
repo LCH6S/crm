@@ -11188,6 +11188,8 @@ label,
 .manual-enabled-count { justify-self:start; }
 .mg-pick-pages { flex-wrap:wrap; }
 .manual-choice-reason { display:block; color:var(--muted); font-size:12px; }
+#manualStoreRange[hidden] { display:none; }
+#mgFavorite { width:auto; justify-self:start; }
 
 :scope, :scope { min-width:0 !important; margin:0; background:#f5f6f8; }
 :scope > .topbar, .shell > .sidebar { display:none !important; }
@@ -17440,9 +17442,9 @@ table[aria-label="已配置支付方式"] th:first-child,table[aria-label="已�
                   </form>
                   <div class="table-toolbar manual-goods-actions">
                     <div class="table-toolbar-actions"><button type="button" id="manualBatchScope" class="default-btn small" disabled>批量设置适用门店</button>
-                    <button type="button" class="primary-btn small" id="manualAddProduct">添加商品</button></div></div>
+                    <button type="button" class="default-btn small" id="manualImportGoods">批量导入</button><button type="button" class="primary-btn small" id="manualAddProduct">添加商品</button></div></div>
                   <div class="table-scroll"><table class="data-table manual-products"><thead><tr>
-                    <th><input id="manualSelectAll" type="checkbox" aria-label="选择当前结果中的全部商品"></th><th>商品名称</th><th>商品大类</th><th>单位</th><th>规格型号</th><th>适用门店</th><th>操作</th>
+                    <th><input id="manualSelectAll" type="checkbox" aria-label="选择当前结果中的全部商品"></th><th>商品名称</th><th>商品大类</th><th>单位</th><th>规格型号</th><th>常用</th><th>适用门店</th><th>操作</th>
                   </tr></thead><tbody id="manualProductRows"></tbody></table></div>
           </div>
         </section>
@@ -17722,8 +17724,8 @@ table[aria-label="已配置支付方式"] th:first-child,table[aria-label="已�
                 <div class="panel">
                   <div class="entry-setting-stack">
                     <section class="setting-block" id="manualInvoiceSetting" aria-labelledby="manualTitle">
-                      <div class="setting-head"><h2 id="manualTitle">门店手动开票</h2></div>
-                      <div class="manual-config-row"><span>启用门店</span><span id="manualAllStoresSummary" hidden>所有门店</span><button type="button" class="link-btn manual-enabled-count" id="manualEnabledSummary" aria-haspopup="dialog"></button><button class="link-btn" id="manualManageStores" type="button">选择门店</button></div>
+                      <div class="setting-head"><h2 id="manualTitle">门店手动开票</h2><label class="switch-control"><input id="manualBrandToggle" type="checkbox" aria-label="启用品牌手动开票"><i></i></label></div>
+                      <div id="manualStoreRange" class="manual-config-row" hidden><span>启用门店</span><span id="manualAllStoresSummary" hidden>所有门店</span><button type="button" class="link-btn manual-enabled-count" id="manualEnabledSummary" aria-haspopup="dialog"></button><button class="link-btn" id="manualManageStores" type="button">选择门店</button></div>
                       <div class="manual-config-row"><span>开票商品</span><span id="manualGoodsSummary"></span><button class="link-btn" id="manualManageGoods" type="button">管理商品</button></div>
                       <div id="manualLogoMount"></div>
                     </section>
@@ -26645,24 +26647,30 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
     mountCrmMetaPosSettings(widget,{customerNo:ownerNo,no:state.currentBrandCode},true);
   }
   function enableScope(brand, stores) {
-    return brand.enableScope || {
-      mode:'specified',
-      storeIds:stores.filter(s => s.manualEnabled && eligible(s)).map(s => s.id)
-    };
+    const scope = brand.enableScope;
+    if (scope?.mode === 'except' || typeof scope?.enabled === 'boolean') return scope;
+    if (scope?.mode === 'all') return {enabled:true, mode:'except', storeIds:[]};
+    const ids = scope?.storeIds ?? stores.filter(s => s.manualEnabled && eligible(s)).map(s => s.id);
+    return {enabled:ids.length > 0, mode:ids.length ? 'specified' : 'except', storeIds:ids};
   }
   function sync() {
     const b=config(read());
-    const stores = getInvoiceStores();
-    const scope = enableScope(b, stores);
-    const enabledCount = stores.filter(s => scope.storeIds.includes(s.id) && eligible(s)).length;
-    el('manualAllStoresSummary').hidden = scope.mode !== 'all';
-    const summary = el('manualEnabledSummary');
-    summary.hidden = scope.mode === 'all';
-    summary.textContent = '已启用 '+enabledCount+' 家门店';
+    const scope=enableScope(b,getInvoiceStores());
+    el('manualBrandToggle').checked=scope.enabled;
+    el('manualStoreRange').hidden=!scope.enabled;
+    const all=scope.mode==='except' && !scope.storeIds.length;
+    el('manualAllStoresSummary').hidden=!all;
+    el('manualEnabledSummary').hidden=all;
+    el('manualEnabledSummary').textContent=(scope.mode==='except'?'已排除 ':'已指定 ')+scope.storeIds.length+' 家门店';
     el('manualGoodsSummary').textContent='已配置 '+b.catalog.length+' 项商品';
     renderProducts(b);
     mountLogoSetting();
   }
+  el('manualBrandToggle').onchange=e=>{
+    const db=read(), brand=config(db);
+    brand.enableScope={...enableScope(brand,getInvoiceStores()),enabled:e.target.checked};
+    write(db);sync();
+  };
   function openCatalog() {
     const brand = brands.find(b => b.code === state.currentBrandCode);
     el('manualCatalogTitle').textContent = brand.name + ' 门店开票商品设置';
@@ -26712,11 +26720,11 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
       <td><input type="checkbox" data-select-product="${esc(p.id)}" aria-label="选择${esc(p.name)}" ${selected.has(p.id) ? 'checked' : ''}></td>
       <td><strong>${esc(p.name)}</strong></td>
       <td>${esc(p.category)}</td><td>${esc(p.unit)}</td><td>${esc(p.spec || '—')}</td>
-      <td>${p.mode === 'all' ? scopeText(p) : `<button type="button" class="link-btn" aria-haspopup="dialog" data-view-stores="${esc(p.id)}">${scopeText(p)}</button>`}</td>
+      <td>${p.favorite?'常用':'—'}</td><td>${p.mode === 'all' ? scopeText(p) : `<button type="button" class="link-btn" aria-haspopup="dialog" data-view-stores="${esc(p.id)}">${scopeText(p)}</button>`}</td>
       <td><button type="button" class="link-btn" data-edit-product="${esc(p.id)}">编辑</button>
       <button type="button" class="link-btn danger" data-delete-product="${esc(p.id)}">删除</button></td></tr>`,
         )
-        .join('') || `<tr><td colspan="7" class="empty-state">${empty}</td></tr>`;
+        .join('') || `<tr><td colspan="8" class="empty-state">${empty}</td></tr>`;
     el('manualSelectAll').disabled = !shown.length;
     el('manualSelectAll').checked = !!shown.length && shown.length === selected.size;
     el('manualSelectAll').indeterminate = selected.size > 0 && selected.size < shown.length;
@@ -26753,10 +26761,10 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
   mask.innerHTML = `<div class="modal-head"><h2 id="manualConfigTitle"></h2><button type="button" class="icon-btn" id="manualClose" aria-label="关闭">×</button></div>
     <div class="manual-dialog-body"><section id="manualFields" class="form-grid drawer-form manual-fields">
       <h3>商品信息</h3>
-      <label><span class="field-label">商品名称 <em>*</em></span><input id="mgName" maxlength="40" placeholder="请输入商品名称" required></label>
+      <label><span class="field-label">商品名称 <em>*</em></span><input id="mgName"  placeholder="请输入商品名称" required></label>
       <label><span class="field-label">商品大类 <em>*</em></span><input id="mgCategory" list="mgCategories" placeholder="选择或搜索商品大类" required><datalist id="mgCategories"></datalist></label>
-      <label><span class="field-label">单位 <em>*</em></span><input id="mgUnit" maxlength="10" required></label>
-      <label><span class="field-label">规格型号</span><input id="mgSpec" maxlength="40" placeholder="选填"></label></section>
+      <label><span class="field-label">单位 <em>*</em></span><input id="mgUnit"  required></label>
+      <label><span class="field-label">规格型号</span><input id="mgSpec"  placeholder="选填"></label><label><span>常用商品</span><input type="checkbox" id="mgFavorite"></label></section>
     <section id="manualScope"><h3>商品适用范围</h3><fieldset class="manual-scope"><legend>门店范围</legend>
       <label><input type="radio" name="mgScope" value="all">品牌下所有门店</label>
       <label><input type="radio" name="mgScope" value="only">选择可用门店</label>
@@ -26771,9 +26779,9 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
   picker.setAttribute('aria-labelledby','mgPickTitle');
   picker.innerHTML = `<div class="modal-head"><h2 id="mgPickTitle">选择门店</h2><button class="icon-btn" id="mgPickClose" aria-label="关闭">×</button></div>
     <div class="manual-dialog-body"><fieldset class="manual-scope" id="mgEnableScope" hidden><legend>启用模式</legend>
-      <label><input type="radio" name="mgEnableMode" value="all">所有门店启用</label>
+      <label><input type="radio" name="mgEnableMode" value="except">排除指定门店</label>
       <label><input type="radio" name="mgEnableMode" value="specified">指定门店启用</label>
-      <p class="mg-enable-hint" id="mgAllHint" hidden>后续新增的门店也将自动启用。</p></fieldset>
+      <p class="mg-enable-hint" id="mgAllHint" hidden>未排除的门店及后续新增门店自动纳入。</p></fieldset>
       <form id="mgPickSearch" class="mg-pick-search">
       <input name="name" type="search" aria-label="门店名称" placeholder="门店名称"><input name="code" type="search" aria-label="门店编号" placeholder="门店编号"><input name="id" type="search" aria-label="门店ID" placeholder="门店ID">
       <select name="province" aria-label="省"></select><select name="city" aria-label="市"></select><select name="district" aria-label="区"></select>
@@ -26798,19 +26806,14 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
   }
   function renderPicker() {
     const {filter,stores,ids,readOnly}=picking;
-    const allMode = picking.mode === 'enable' && picking.enableMode === 'all';
-    el('mgAllHint').hidden = !allMode;
-    search.hidden = allMode;
-    picker.querySelector('.mg-pick-table').hidden = allMode;
-    picker.querySelector('.mg-pick-pages').hidden = allMode;
-    el('mgPickCount').hidden = allMode;
-    if (allMode) return;
+    el('mgAllHint').hidden = picking.mode !== 'enable' || picking.enableMode !== 'except';
     const matches=stores.filter(s=>['name','code','id'].every(k=>String(s[k]).toLowerCase().includes(filter[k] || '')) &&
       areas.every((k,i)=>!filter[k] || s.parts[i]===filter[k]));
     const size=Number(el('mgPageSize').value);
     const pages=Math.max(1,Math.ceil(matches.length/size));
     picking.page=Math.min(picking.page,pages);
-    const rows=matches.slice((picking.page-1)*size,picking.page*size);
+    const rows=matches.slice((picking.page-1)*size,picking.page*size).map(store =>
+      picking.mode==='enable' && picking.enableMode==='except' ? {...store,disabledReason:''} : store);
     picking.pageRows=rows.filter(s=>!s.disabledReason);
     el('mgPickRows').innerHTML=rows.map(s=>`<tr><td ${readOnly?'hidden':''}><input type="checkbox" data-mg-store="${esc(s.id)}" aria-label="选择${esc(s.name)}" ${ids.has(s.id)?'checked':''} ${readOnly||s.disabledReason?'disabled':''}></td><td>${esc(s.name)}${s.disabledReason ? '<small class="manual-choice-reason">'+esc(s.disabledReason)+'</small>':''}</td><td>${esc(s.code)}</td>${picking.compact ? '' : `<td>${esc(s.region || '—')}</td><td>${esc(s.id)}</td>`}</tr>`).join('') || '<tr><td class="empty-state" colspan="'+((picking.compact ? 3 : 5) - Number(readOnly))+'">暂无符合条件的门店</td></tr>';
     const all=el('mgPickAll'), selectable=picking.pageRows, count=selectable.filter(s=>ids.has(s.id)).length;
@@ -26829,17 +26832,15 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
     const settings = mode==='enable' || enabledView ? getInvoiceStores() : [];
     const brand = config(read());
     const scope = enableScope(brand, settings);
-    const enabledIds = settings.filter(s => enabledView && scope.mode === 'all' ||
-      eligible(s) && scope.storeIds.includes(s.id)).map(s => s.id);
     const blocked = new Map(settings.filter(s=>!eligible(s)).map(s=>
       [s.id,s.invoiceCompanyId?'当前不可开票':'未设置开票主体']));
-    const ids = new Set(mode==='enable' || enabledView ? enabledIds : readOnly ? product.storeIds : editor.lists[mode]);
+    const ids = new Set(mode==='enable' || enabledView ? scope.storeIds : readOnly ? product.storeIds : editor.lists[mode]);
     const stores = Object.values(brand.stores)
       .filter(store => !readOnly || ids.has(store.id))
       .map(store => ({...store, disabledReason:blocked.get(store.id), parts:store.region.split(/\s*[/-]\s*/).map(v=>v.trim()).filter(v=>v && v!=='—')}));
     el('mgEnableScope').hidden = mode !== 'enable';
     picker.querySelector('input[name=mgEnableMode][value='+scope.mode+']').checked = true;
-    picking = {mode,stores,readOnly,compact,ids,enableMode:scope.mode,initialIds:new Set(ids),brandId:state.currentBrandCode,page:1,filter:{}};
+    picking = {mode,stores,readOnly,compact,ids,enableMode:scope.mode,lists:{[scope.mode]:new Set(ids)},initialScope:JSON.stringify(scope),brandId:state.currentBrandCode,page:1,filter:{}};
     search.classList.toggle('is-compact', compact);
     for (const field of ['id', ...areas]) {
       search.elements[field].hidden = compact;
@@ -26849,7 +26850,7 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
     el('mgRegionHeading').hidden = compact;
     search.reset();
     const listName = mode === 'only' ? '可用门店' : '不可用门店';
-    el('mgPickTitle').textContent = enabledView ? (scope.mode === 'all' ? '所有门店' : '已启用门店') : mode==='enable' ? '选择启用门店' : readOnly ? product.name+' · '+listName : '选择'+listName;
+    el('mgPickTitle').textContent = enabledView ? (scope.mode === 'except' ? '已排除门店' : '已指定门店') : mode==='enable' ? '选择启用门店' : readOnly ? product.name+' · '+listName : '选择'+listName;
     el('mgPickCancel').hidden = readOnly;
     el('mgPickCheckHeading').hidden = readOnly;
     el('mgPickConfirm').hidden = readOnly;
@@ -26868,21 +26869,16 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
     if (picking.mode==='enable') {
       if (picking.brandId!==state.currentBrandCode) {closePicker();return;}
       const stores=getInvoiceStores();
-      const changes=stores.filter(s=>picking.ids.has(s.id)!==picking.initialIds.has(s.id));
-      if (picking.enableMode === 'specified' && changes.some(s=>picking.ids.has(s.id) && !eligible(s))) {
-        showToast('门店开票状态已变化，请重新选择');
-        closePicker();return;
+      const db=read(), brand=config(db);
+      const previous=enableScope(brand,stores);
+      if(picking.initialScope!==JSON.stringify(previous)){
+        closePicker();sync();showToast('配置已更新，请重新选择');return;
       }
-      const db = read();
-      const brand = config(db);
-      const specifiedIds = new Set(enableScope(brand, stores).storeIds);
-      if (picking.enableMode === 'specified') {
-        for (const s of changes) {
-          if (picking.ids.has(s.id)) specifiedIds.add(s.id);
-          else specifiedIds.delete(s.id);
-        }
+      if(picking.enableMode==='specified' && stores.some(s=>picking.ids.has(s.id) && !eligible(s) &&
+          !(previous.mode==='specified' && previous.storeIds.includes(s.id)))){
+        closePicker();sync();showToast('门店开票状态已变化，请重新选择');return;
       }
-      brand.enableScope = {mode:picking.enableMode, storeIds:[...specifiedIds]};
+      brand.enableScope = {enabled:true, mode:picking.enableMode, storeIds:[...picking.ids]};
       write(db);
       closePicker();renderStores();showToast('已保存启用门店');
       return;
@@ -26903,7 +26899,10 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
   search.onchange=e=>{const i=areas.indexOf(e.target.name);if(i>=0)updateAreas(i+1);};
   picker.onchange=e=>{
     if(e.target.name==='mgEnableMode'){
+      picking.lists[picking.enableMode]=picking.ids;
       picking.enableMode=e.target.value;
+      picking.ids=picking.lists[picking.enableMode] || new Set();
+      picking.page=1;
     }else if(e.target===el('mgPickAll')){
       for(const s of picking.pageRows){if(e.target.checked)picking.ids.add(s.id);else picking.ids.delete(s.id);}
     }else if(e.target.hasAttribute('data-mg-store')){
@@ -26948,6 +26947,7 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
     el('mgName').value = p?.name || '';
     el('mgUnit').value = p?.unit || '件';
     el('mgSpec').value = p?.spec || '';
+    el('mgFavorite').checked = !!p?.favorite;
     el('mgCategory').value = p?.category || '';
     const cats = new Set(rules.filter((r) => r.brandCode === editor.brandId).map((r) => r.category));
     el('mgCategories').innerHTML = [...cats].map((c) => `<option value="${esc(c)}"></option>`).join('');
@@ -26990,10 +26990,9 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
       if (editor.type === 'product') {
         const name = el('mgName').value.trim(),
           unit = el('mgUnit').value.trim();
-        const rule = rules.find(
-          (r) => r.brandCode === editor.brandId && r.category === el('mgCategory').value.trim(),
-        );
-        if (!name || !unit || !rule) throw Error('请填写商品名称、单位，并选择有效的商品大类。');
+        const spec=el('mgSpec').value.trim();
+        const category=el('mgCategory').value.trim();
+        const rule=validateProduct({name,unit,spec,category}, b, editor.ids[0]);
         const old = b.catalog.find((p) => targets.has(p.id));
         const product = {
           ...old,
@@ -27001,7 +27000,7 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
           id: old?.id || crypto.randomUUID(),
           name,
           unit,
-          spec: el('mgSpec').value.trim(),
+          spec, favorite:el('mgFavorite').checked,
           category: rule.category,
           taxCode: rule.taxCode,
           rate: parseFloat(rule.rate) / 100,
@@ -27011,12 +27010,6 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
         targets.add(product.id);
       } else {
         b.catalog.filter((p) => targets.has(p.id)).forEach((p) => Object.assign(p, scope));
-      }
-      // Legacy per-store lists may contain different definitions of the same name.
-      // Keep those variants valid only while their store ranges remain disjoint.
-      for (const p of b.catalog.filter((p) => targets.has(p.id))) {
-        if (b.catalog.some((other) => other !== p && other.name === p.name && overlap(p, other)))
-          throw Error('同名商品「' + p.name + '」的适用门店重叠。');
       }
       write(db);
       selected.clear();
@@ -27028,12 +27021,65 @@ document.getElementById('closeDeviceInfo').addEventListener('click',()=>deviceDi
         e.name === 'QuotaExceededError' ? '浏览器空间不足，请更换较小的图片。' : e.message;
     }
   }
-  function overlap(a, b) {
-    if (a.mode !== 'only' && b.mode !== 'only') return true;
-    const specific = a.mode === 'only' ? a : b,
-      other = specific === a ? b : a;
-    return specific.storeIds.some(id => applies(other, id));
+  function validateProduct({name,unit,spec,category},brand,editingId) {
+    const rule=rules.find(r=>r.brandCode===state.currentBrandCode && r.category===category);
+    if (!name || !unit || !rule) throw Error('请填写商品名称、单位，并选择有效的商品大类。');
+    for (const [label,value,max] of [['商品名称',name,50],['单位',unit,50],['规格型号',spec,64]]) {
+      if (Array.from(value).length>max) throw Error(label+'最多 '+max+' 个字符');
+    }
+    if (brand.catalog.some(p=>p.id!==editingId && p.name.trim()===name)) throw Error('商品名称已存在：'+name);
+    return rule;
   }
+  const importDialog=document.createElement('dialog');
+  importDialog.className='manual-dialog mg-picker-dialog';
+  importDialog.innerHTML=`<div class="modal-head"><h2>批量导入开票商品</h2><button class="icon-btn" aria-label="关闭">×</button></div>
+    <div class="manual-dialog-body"><p>下载模板填写后上传 XLSX 文件。导入的商品默认适用所有门店。</p>
+    <button id="mgTemplate" class="default-btn small">下载模板</button>
+    <input id="mgImportFile" type="file" accept=".xlsx" aria-label="选择商品文件">
+    <div id="mgImportResult" role="status"></div></div>
+    <div class="modal-foot"><button id="mgRunImport" class="primary-btn">导入</button></div>`;
+  document.body.append(importDialog);
+  const headings=['商品名称','商品大类','单位','规格型号'];
+  let importBrand;
+  el('manualImportGoods').onclick=()=>{
+    importBrand=state.currentBrandCode;
+    el('mgImportFile').value='';el('mgImportResult').textContent='';
+    el('mgRunImport').disabled=true;importDialog.showModal();
+  };
+  importDialog.querySelector('.icon-btn').onclick=()=>importDialog.close();
+  el('mgTemplate').onclick=()=>{
+    const book=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([headings]),'商品');
+    XLSX.writeFile(book,'开票商品模板.xlsx');
+  };
+  el('mgImportFile').onchange=()=>{el('mgRunImport').disabled=!el('mgImportFile').files.length;};
+  el('mgRunImport').onclick=async()=>{
+    const file=el('mgImportFile').files[0], result=el('mgImportResult');
+    if(!file)return;
+    el('mgRunImport').disabled=true;
+    try{
+      const workbook=XLSX.read(await file.arrayBuffer(),{type:'array'});
+      if(!importDialog.open || state.currentBrandCode!==importBrand || el('mgImportFile').files[0]!==file)return;
+      const rows=XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]],{header:1,raw:false,defval:'',blankrows:true});
+      const [header=[],...data]=rows;
+      if(!headings.every((label,i)=>header[i]===label)) throw Error('表头不匹配，请使用商品模板。');
+      const db=read(), brand=config(db), errors=[];
+      let success=0;
+      data.forEach((row,i)=>{
+        if(row.every(v=>!String(v).trim()))return;
+        const [name,category,unit,spec]=headings.map((_,col)=>String(row[col]??'').trim());
+        try{
+          const rule=validateProduct({name,category,unit,spec},brand);
+          brand.catalog.push({id:crypto.randomUUID(),name,category,unit,spec,taxCode:rule.taxCode,
+            rate:parseFloat(rule.rate)/100,favorite:false,mode:'all',storeIds:[]});
+          success++;
+        }catch(e){ errors.push('第 '+(i+2)+' 行：'+e.message); }
+      });
+      if(success)write(db);
+      result.innerHTML='<p>成功 '+success+' 行，失败 '+errors.length+' 行</p>'+errors.map(msg=>'<p>'+esc(msg)+'</p>').join('');
+      sync();
+    }catch(e){result.textContent='导入失败：'+e.message;}
+  };
   el('manualSave').onclick = save;
   el('manualAddProduct').onclick = () => open('product');
   el('manualBatchScope').onclick = () => open('scope', [...selected]);
@@ -27169,9 +27215,9 @@ function mountCrmMetaPosSettings(root, brand, invoiceReceiptOnly = false) {
     }
 
 
-    function posImageError(file) {
+    function posImageError(file, maxBytes) {
       if (!["image/png", "image/jpeg"].includes(file.type)) return "仅支持 PNG、JPG 格式。";
-      if (file.size > 2 * 1024 * 1024) return "图片大小需在 2 MB 以内。";
+      if (file.size > maxBytes) return maxBytes === 51200 ? "图片大小需在 50 KB 以内。" : "图片大小需在 2 MB 以内。";
       return "";
     }
 
@@ -27248,7 +27294,7 @@ function mountCrmMetaPosSettings(root, brand, invoiceReceiptOnly = false) {
     }
   function initializePosImageSetting(row, getSavedImage, saveImage, {
   title, defaultName = '', configuredName, help, spec, deleteMessage, renderPreview,
-  previewTitle = 'POS 效果预览',
+  previewTitle = 'POS 效果预览', maxBytes = 2 * 1024 * 1024,
 }) {
   const currentName = row.querySelector('[data-image-current-name]');
   const settingsButton = row.querySelector('[data-image-settings]');
@@ -27339,7 +27385,7 @@ function mountCrmMetaPosSettings(root, brand, invoiceReceiptOnly = false) {
       if (!file) return;
       modal.reader = null;
       modal.draft = null;
-      const problem = posImageError(file);
+      const problem = posImageError(file, maxBytes);
       if (problem) {
         showError(problem);
         render();
@@ -27611,7 +27657,8 @@ function initializeExtraPosSettings(section) {
       configuredName: '品牌 Logo',
       defaultName: isInvoiceReceipt ? '收钱吧标准 Logo' : '',
       help: '如需使用品牌 Logo，请上传图片。',
-      spec: '支持 PNG、JPG，最大 2 MB。',
+      maxBytes: 50 * 1024,
+      spec: 'Logo 建议尺寸：宽 266 px，高 80 px，支持 PNG、JPG、JPEG，最大 50 KB。',
       deleteMessage: '删除后将恢复打印收钱吧标准 Logo，确认删除？',
       previewTitle: '小票预览',
       renderPreview: isInvoiceReceipt ? invoiceReceiptPreviewHtml : receiptLogoPreviewHtml,
